@@ -1,0 +1,73 @@
+# ===== BME1322 作业仓库忽略规则 =====
+# 本文件用于避免把各种缓存、虚拟环境和临时产物提交到远端。
+
+# ---------- Python 字节码与缓存 ----------
+# 例如 __pycache__/test_task_DeepSeek.cpython-313.pyc
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.pyd
+*.pyo
+
+# ---------- 虚拟环境 ----------
+# 只提交依赖列表（requirements.txt / environment.yml），不提交环境目录本身
+.venv/
+venv/
+env/
+ENV/
+.conda/
+.python-version
+
+# ---------- 打包与构建产物 ----------
+build/
+dist/
+*.egg-info/
+.eggs/
+*.egg
+wheels/
+
+# ---------- 测试 / 类型检查 / 覆盖率缓存 ----------
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.pyre/
+.hypothesis/
+.tox/
+.nox/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# ---------- Jupyter ----------
+.ipynb_checkpoints/
+*.nbconvert.ipynb
+
+# ---------- 编辑器与 IDE 本地配置 ----------
+# 如需团队共享设置，可删除下面 .vscode/* 三行并把 settings.json 提交上去
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+
+# ---------- 系统文件 ----------
+.DS_Store
+Thumbs.db
+desktop.ini
+*~
+
+# ---------- 日志与临时文件 ----------
+*.log
+logs/
+tmp/
+temp/
+*.tmp
+
+# ---------- Cline / 本地工具的工作目录 ----------
+# 仅忽略本地运行痕迹，不会影响课程要求的源码与报告
+.cline/
+.cache/
+
