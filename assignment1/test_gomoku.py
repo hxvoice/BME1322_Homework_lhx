@@ -1,6 +1,9 @@
 # -*- coding: utf-8 -*-
 """test_gomoku.py — BME1322 Assignment 1：GomokuGame 规则与状态验证。"""
 
+import importlib.util
+import pathlib
+import time
 import unittest
 
 from gomoku_game import BLACK, EMPTY, WHITE, GomokuGame
@@ -279,8 +282,248 @@ class TestEndingAndDraw(unittest.TestCase):
         self.assertEqual(snapshot(game), before)
 
 
+# ======================================================================
+# Phase 3：AI 协议与搜索测试（一律通过公开 get_move 检查）
+# ======================================================================
+
+AI_MODULE_PATH = pathlib.Path(__file__).resolve().with_name('gomoku_ai.py')
+
+
+def load_ai_module():
+    """按文件路径独立加载 gomoku_ai.py。"""
+    spec = importlib.util.spec_from_file_location('gomoku_ai_under_test', AI_MODULE_PATH)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+AI_MODULE = load_ai_module()
+GomokuAI = AI_MODULE.GomokuAI
+
+
+def make_board(board_size, stones=()):
+    """按 (row, col, player) 列表构造全 0 棋盘。"""
+    board = [[EMPTY] * board_size for _ in range(board_size)]
+    for row, col, player in stones:
+        board[row][col] = player
+    return board
+
+
+def sample_stones(board_size):
+    """返回一小块固定非空布局（4 子，N >= 3 均合法）。"""
+    stones = ((0, 0, BLACK), (0, 1, WHITE), (1, 0, WHITE), (1, 1, BLACK))
+    return [stone for stone in stones if stone[0] < board_size and stone[1] < board_size]
+
+
+class AITestCase(unittest.TestCase):
+    """AI 测试共用的断言。"""
+
+    def assert_legal_move(self, board, move):
+        self.assertIsInstance(move, tuple)
+        self.assertEqual(len(move), 2)
+        for value in move:
+            self.assertIsInstance(value, int)
+            self.assertNotIsInstance(value, bool)
+        row, col = move
+        self.assertTrue(0 <= row < len(board), f"行越界：{move}")
+        self.assertTrue(0 <= col < len(board), f"列越界：{move}")
+        self.assertEqual(board[row][col], EMPTY, f"该位置已有棋子：{move}")
+
+
+class TestAIProtocol(AITestCase):
+    """AI 协议层：构造参数、棋盘与时限校验、基础返回。"""
+
+    def test_name_constant(self):
+        self.assertEqual(AI_MODULE.NAME, 'minimax')
+
+    def test_constructor_rejects_invalid_arguments(self):
+        for player_id in (0, 3, -1, True, False, '1', None, 1.0):
+            with self.subTest(player_id=player_id):
+                with self.assertRaises(ValueError):
+                    GomokuAI(player_id, 9, 4)
+        for board_size in (2, 1, 0, -3, True, 3.0, '3', None):
+            with self.subTest(board_size=board_size):
+                with self.assertRaises(ValueError):
+                    GomokuAI(1, board_size, 3)
+        for win_length in (2, 0, -1, 10, True, 3.0, '3', None):
+            with self.subTest(win_length=win_length):
+                with self.assertRaises(ValueError):
+                    GomokuAI(1, 9, win_length)
+
+    def test_constructor_accepts_various_settings(self):
+        settings = ((1, 3, 3), (2, 3, 3), (1, 5, 3), (2, 9, 4), (1, 15, 5), (2, 9, 6))
+        for player_id, board_size, win_length in settings:
+            with self.subTest(board_size=board_size, win_length=win_length):
+                ai = GomokuAI(player_id, board_size, win_length)
+                self.assertEqual((ai.player_id, ai.board_size, ai.win_length),
+                                 (player_id, board_size, win_length))
+                self.assertEqual(ai.opponent, 3 - player_id)
+
+    def test_invalid_board_raises(self):
+        ai = GomokuAI(1, 5, 3)
+        wrong_shape = (
+            [[EMPTY] * 5 for _ in range(4)],
+            [[EMPTY] * 4 for _ in range(5)],
+            [EMPTY] * 5,
+        )
+        for board in wrong_shape:
+            with self.subTest(board=board):
+                with self.assertRaises(ValueError):
+                    ai.get_move(board, None, 0.5)
+        for cell in (True, False, 3, -1, 'x', 1.0, None):
+            board = make_board(5)
+            board[2][2] = cell
+            with self.subTest(cell=cell):
+                with self.assertRaises(ValueError):
+                    ai.get_move(board, None, 0.5)
+
+    def test_full_board_raises(self):
+        ai = GomokuAI(1, 3, 3)
+        board = [[1, 2, 1], [2, 1, 2], [1, 2, 1]]
+        with self.assertRaises(ValueError):
+            ai.get_move(board, None, 0.5)
+
+
+    def test_invalid_time_limit_raises(self):
+        ai = GomokuAI(1, 5, 3)
+        board = make_board(5)
+        for time_limit in (0, -1, 0.0, True, False, '1', None,
+                           float('inf'), float('-inf'), float('nan')):
+            with self.subTest(time_limit=time_limit):
+                with self.assertRaises(ValueError):
+                    ai.get_move(board, None, time_limit)
+
+    def test_empty_board_returns_center(self):
+        for board_size, win_length in ((5, 3), (9, 4), (15, 5), (9, 6), (4, 3)):
+            for player_id in (1, 2):
+                with self.subTest(board_size=board_size, player_id=player_id):
+                    ai = GomokuAI(player_id, board_size, win_length)
+                    board = make_board(board_size)
+                    center = (board_size // 2, board_size // 2)
+                    self.assertEqual(ai.get_move(board, None, 0.2), center)
+                    self.assertEqual(ai.get_move(board, (0, 0), 0.2), center)
+
+    def test_moves_are_legal_and_board_is_never_modified(self):
+        for board_size, win_length in ((5, 3), (9, 4), (15, 5), (9, 6)):
+            for player_id in (1, 2):
+                with self.subTest(board_size=board_size, player_id=player_id):
+                    ai = GomokuAI(player_id, board_size, win_length)
+                    board = make_board(board_size, sample_stones(board_size))
+                    before = [row[:] for row in board]
+                    for _ in range(2):
+                        self.assert_legal_move(board, ai.get_move(board, None, 0.1))
+                    self.assertEqual(board, before)
+
+    def test_instances_are_independent(self):
+        first = GomokuAI(1, 9, 4)
+        second = GomokuAI(2, 9, 4)
+        board = make_board(9, sample_stones(9))
+        before = [row[:] for row in board]
+        for _ in range(3):
+            self.assert_legal_move(board, first.get_move(board, None, 0.1))
+        self.assert_legal_move(board, second.get_move(board, None, 0.1))
+        self.assertEqual(board, before)
+        self.assertEqual(first.player_id, 1)
+        self.assertEqual(second.player_id, 2)
+
+
+class TestAITactics(AITestCase):
+    """战术：立即获胜、单点防守、多威胁与 K=6 语义。"""
+
+    def test_immediate_win_in_all_directions(self):
+        cases = (
+            ([(7, 3, 1), (7, 4, 1), (7, 5, 1), (7, 6, 1), (7, 2, 2)], (7, 7)),
+            ([(3, 7, 1), (4, 7, 1), (5, 7, 1), (6, 7, 1), (2, 7, 2)], (7, 7)),
+            ([(3, 3, 1), (4, 4, 1), (5, 5, 1), (6, 6, 1), (2, 2, 2)], (7, 7)),
+            ([(7, 3, 1), (6, 4, 1), (5, 5, 1), (4, 6, 1), (8, 2, 2)], (3, 7)),
+            ([(0, 0, 1), (0, 1, 1), (0, 2, 1), (0, 3, 1)], (0, 4)),
+            ([(10, 14, 1), (11, 14, 1), (12, 14, 1), (13, 14, 1), (9, 14, 2)], (14, 14)),
+        )
+        for stones, expected in cases:
+            for player_id in (1, 2):
+                with self.subTest(expected=expected, player_id=player_id):
+                    ai = GomokuAI(player_id, 15, 5)
+                    board = make_board(15, [(r, c, player_id if p == 1 else 3 - player_id)
+                                            for r, c, p in stones])
+                    self.assertEqual(ai.get_move(board, None, 0.3), expected)
+
+    def test_blocks_single_opponent_win(self):
+        cases = (
+            ([(7, 3, 2), (7, 4, 2), (7, 5, 2), (7, 6, 2), (7, 2, 1)], (7, 7)),
+            ([(3, 7, 2), (4, 7, 2), (5, 7, 2), (6, 7, 2), (2, 7, 1)], (7, 7)),
+            ([(3, 3, 2), (4, 4, 2), (5, 5, 2), (6, 6, 2), (2, 2, 1)], (7, 7)),
+            ([(7, 3, 2), (6, 4, 2), (5, 5, 2), (4, 6, 2), (8, 2, 1)], (3, 7)),
+            ([(0, 0, 2), (0, 1, 2), (0, 2, 2), (0, 3, 2)], (0, 4)),
+            ([(10, 14, 2), (11, 14, 2), (12, 14, 2), (13, 14, 2), (9, 14, 1)], (14, 14)),
+        )
+        for stones, expected in cases:
+            for player_id in (1, 2):
+                with self.subTest(expected=expected, player_id=player_id):
+                    ai = GomokuAI(player_id, 15, 5)
+                    board = make_board(15, [(r, c, player_id if p == 2 else 3 - player_id)
+                                            for r, c, p in stones])
+                    self.assertEqual(ai.get_move(board, (7, 7), 0.3), expected)
+
+
+    def test_own_immediate_win_takes_priority(self):
+        ai = GomokuAI(1, 15, 5)
+        board = make_board(15, [
+            (7, 3, 1), (7, 4, 1), (7, 5, 1), (7, 6, 1), (7, 2, 2),
+            (10, 3, 2), (10, 4, 2), (10, 5, 2), (10, 6, 2), (10, 2, 1),
+        ])
+        self.assertEqual(ai.get_move(board, None, 0.3), (7, 7))
+
+    def test_multiple_threats_returns_legal_move(self):
+        ai = GomokuAI(1, 15, 5)
+        board = make_board(15, [
+            (7, 3, 2), (7, 4, 2), (7, 5, 2), (7, 6, 2),
+            (3, 10, 2), (4, 10, 2), (5, 10, 2), (6, 10, 2),
+        ])
+        move = ai.get_move(board, None, 0.2)
+        self.assert_legal_move(board, move)
+        self.assertIn(move, {(7, 2), (7, 7), (2, 10), (7, 10)})
+
+    def test_k6_requires_six_in_a_row(self):
+        ai = GomokuAI(1, 9, 6)
+        board = make_board(9, [(0, 0, 1), (0, 1, 1), (0, 2, 1), (0, 3, 1), (0, 4, 1)])
+        self.assertEqual(ai.get_move(board, None, 0.3), (0, 5))
+
+    def test_k6_does_not_treat_five_as_win(self):
+        ai = GomokuAI(1, 9, 6)
+        board = make_board(9, [
+            (0, 0, 1), (0, 1, 1), (0, 2, 1), (0, 3, 1),
+            (8, 0, 2), (8, 1, 2), (8, 2, 2), (8, 3, 2), (8, 4, 2),
+        ])
+        self.assertEqual(ai.get_move(board, None, 0.3), (8, 5))
+
+
+class TestAITimeBudget(AITestCase):
+    """时限：在非空 (9,4)、(15,5) 棋盘上实测 0.2 秒与 1.0 秒预算。"""
+
+    def test_budget_respected_and_move_legal(self):
+        for board_size, win_length in ((9, 4), (15, 5)):
+            ai = GomokuAI(1, board_size, win_length)
+            stones = []
+            for index in range(6):
+                stones.append((index, index, 1 if index % 2 == 0 else 2))
+                stones.append((index, index + 1, 2 if index % 2 == 0 else 1))
+            board = make_board(board_size, stones)
+            before = [row[:] for row in board]
+            for budget in (0.2, 1.0):
+                with self.subTest(board_size=board_size, budget=budget):
+                    start = time.perf_counter()
+                    move = ai.get_move(board, (0, 1), budget)
+                    elapsed = time.perf_counter() - start
+                    self.assertLess(elapsed, budget)
+                    self.assert_legal_move(board, move)
+                    self.assertEqual(board, before)
+                    print(f"\n[timing] N={board_size} K={win_length} "
+                          f"budget={budget:.1f}s elapsed={elapsed:.3f}s move={move}")
+
+
 if __name__ == "__main__":
     unittest.main()
+
 
 
 
