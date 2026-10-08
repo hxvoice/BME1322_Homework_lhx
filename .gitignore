@@ -66,8 +66,10 @@ tmp/
 temp/
 *.tmp
 
-# ---------- Cline / 本地工具的工作目录 ----------
-# 仅忽略本地运行痕迹，不会影响课程要求的源码与报告
 .cline/
 .cache/
+.ai/
+
+# ---------- 课程讲义（作业内容说明）不入库 ----------
+assignment1/Gomoku Game (Assignment - 1).pdf
 
