@@ -1,0 +1,18 @@
+{
+  "output": "results/experiment_v3_vs_v2_results.json",
+  "benchmark": false,
+  "experiments": [
+    {
+      "name": "V3_vs_V2_N15_K5_T3",
+      "ai_a": "v3",
+      "ai_b": "v2",
+      "board": 15,
+      "win": 5,
+      "games": 20,
+      "time": 3.0,
+      "seed": 132400,
+      "swap": true,
+      "first": "black"
+    }
+  ]
+}

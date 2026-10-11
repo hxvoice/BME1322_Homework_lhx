@@ -1,0 +1,78 @@
+{
+  "output": "results/experiment_80_games_results.json",
+  "benchmark": false,
+  "experiments": [
+    {
+      "name": "V1_vs_random_N15_K5_T3",
+      "ai_a": "v1",
+      "ai_b": "random",
+      "board": 15,
+      "win": 5,
+      "games": 20,
+      "time": 3.0,
+      "seed": 132200,
+      "swap": true,
+      "first": "black"
+    },
+    {
+      "name": "V2_vs_random_N15_K5_T3",
+      "ai_a": "v2",
+      "ai_b": "random",
+      "board": 15,
+      "win": 5,
+      "games": 20,
+      "time": 3.0,
+      "seed": 132200,
+      "swap": true,
+      "first": "black"
+    },
+    {
+      "name": "V1_vs_v2_N15_K5_T3",
+      "ai_a": "v1",
+      "ai_b": "v2",
+      "board": 15,
+      "win": 5,
+      "games": 10,
+      "time": 3.0,
+      "seed": 132300,
+      "swap": true,
+      "first": "black"
+    },
+    {
+      "name": "V1_vs_v2_N15_K5_T0.5",
+      "ai_a": "v1",
+      "ai_b": "v2",
+      "board": 15,
+      "win": 5,
+      "games": 10,
+      "time": 0.5,
+      "seed": 132300,
+      "swap": true,
+      "first": "black"
+    },
+    {
+      "name": "V1_vs_v2_N15_K7_T1",
+      "ai_a": "v1",
+      "ai_b": "v2",
+      "board": 15,
+      "win": 7,
+      "games": 10,
+      "time": 1.0,
+      "seed": 132300,
+      "swap": true,
+      "first": "black"
+    },
+    {
+      "name": "V1_vs_v2_N10_K4_T2",
+      "ai_a": "v1",
+      "ai_b": "v2",
+      "board": 10,
+      "win": 4,
+      "games": 10,
+      "time": 2.0,
+      "seed": 132300,
+      "swap": true,
+      "first": "black"
+    }
+  ]
+}

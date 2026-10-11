@@ -1,0 +1,30 @@
+{
+  "output": "results/experiment_report_supplement_results.json",
+  "benchmark": false,
+  "experiments": [
+    {
+      "name": "V3_vs_random_N10_K4_T1",
+      "ai_a": "v3",
+      "ai_b": "random",
+      "board": 10,
+      "win": 4,
+      "games": 20,
+      "time": 1.0,
+      "seed": 132500,
+      "swap": true,
+      "first": "black"
+    },
+    {
+      "name": "V3_self_N10_K4_T1",
+      "ai_a": "v3",
+      "ai_b": "v3",
+      "board": 10,
+      "win": 4,
+      "games": 4,
+      "time": 1.0,
+      "seed": 132600,
+      "swap": true,
+      "first": "black"
+    }
+  ]
+}
