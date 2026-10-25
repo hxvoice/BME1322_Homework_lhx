@@ -1,0 +1,9 @@
+# ===== Assignment 2 本目录忽略规则 =====
+# 原始 MNIST 数据与课程讲义不随仓库提交；代码、测试、results、figures、report 正常入库。
+mnist/*.gz
+Handwritten Digits Classification (Assignment - 2).pdf
+
+# Python / pytest 缓存
+__pycache__/
+*.py[cod]
+.pytest_cache/
