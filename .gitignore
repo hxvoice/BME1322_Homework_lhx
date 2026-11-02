@@ -73,4 +73,7 @@ temp/
 # ---------- 课程讲义（作业内容说明）不入库 ----------
 assignment1/Gomoku Game (Assignment - 1).pdf
 assignment2/Handwritten Digits Classification (Assignment - 2).pdf"
+assignment3/Blood Glucose Management Agent (Assignment - 3).pdf
 
+assignment3/glucose_env.py
+assignment3/sanity_check.py
