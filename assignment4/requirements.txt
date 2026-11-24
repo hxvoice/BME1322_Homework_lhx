@@ -1,0 +1,8 @@
+# Assignment 4 · Phase 2 实际验证可用的依赖版本
+# 验证环境：Python 3.13.9（Windows 11）；Phase 1/2 使用 numpy / pandas / scikit-learn，
+# Phase 2 起使用 matplotlib 生成图表；本文件仅列提交版的运行依赖。
+numpy==2.3.5
+pandas==2.3.3
+scikit-learn==1.7.2
+matplotlib==3.10.6
+

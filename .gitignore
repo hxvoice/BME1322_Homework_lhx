@@ -77,3 +77,22 @@ assignment3/Blood Glucose Management Agent (Assignment - 3).pdf
 
 assignment3/glucose_env.py
 assignment3/sanity_check.py
+
+# ---------- Assignment 4：仅提交可复现实验所需源代码、报告与图 ----------
+# 原始材料、results/、tests/、.ai/ 和缓存均保留本地；本段不影响其他作业。
+/assignment4/*
+!/assignment4/classify.py
+!/assignment4/regress.py
+!/assignment4/ablations.py
+!/assignment4/main.py
+!/assignment4/common.py
+!/assignment4/plotting.py
+!/assignment4/reproduce.py
+# reproduce.py 运行所需的课程参考程序，须在报告注明来源。
+!/assignment4/baselines.py
+!/assignment4/requirements.txt
+!/assignment4/analysis.md
+!/assignment4/report.md
+!/assignment4/figures/
+/assignment4/figures/*
+!/assignment4/figures/*.png
